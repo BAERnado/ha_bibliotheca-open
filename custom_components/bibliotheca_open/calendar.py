@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+import unicodedata
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry
@@ -23,6 +24,13 @@ async def async_setup_entry(
     """Set up one due-date calendar."""
 
     async_add_entities([BibliothecaCalendar(entry.runtime_data)])
+
+
+def _sort_key(title: str) -> str:
+    """Sort titles alphabetically, treating "Über" like "Uber"."""
+
+    decomposed = unicodedata.normalize("NFKD", title.casefold())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
 class BibliothecaCalendar(BibliothecaEntity, CalendarEntity):
@@ -67,7 +75,7 @@ class BibliothecaCalendar(BibliothecaEntity, CalendarEntity):
 
         events = []
         for due_date, loans in sorted(by_date.items()):
-            loans.sort(key=lambda loan: loan.title.casefold())
+            loans.sort(key=lambda loan: _sort_key(loan.title))
             blocked = [
                 loan
                 for loan in loans
@@ -82,11 +90,26 @@ class BibliothecaCalendar(BibliothecaEntity, CalendarEntity):
             else:
                 summary = f"{len(loans)} {'loan' if len(loans) == 1 else 'loans'} due"
                 header = f"Renewable: {renewable}, not renewable: {len(blocked)}"
-            lines = [header, ""]
+            lines = [header]
+            # Libraries usually give every blocked loan the same reason
+            # ("no renewal possible yet"); state it once instead of per line.
+            reasons = {loan.renewal.reason for loan in blocked if loan.renewal.reason}
+            shared_reason = (
+                reasons.pop()
+                if len(reasons) == 1
+                and all(loan.renewal.reason for loan in blocked)
+                and len(blocked) > 1
+                else None
+            )
+            if shared_reason:
+                lines.append(shared_reason)
+            lines.append("")
             for loan in loans:
                 line = f"- {loan.title}"
-                if loan in blocked and loan.renewal.reason:
+                if loan in blocked and loan.renewal.reason and not shared_reason:
                     line += f" ({loan.renewal.reason})"
+                elif loan in blocked and shared_reason and renewable:
+                    line += " (nicht verlängerbar)" if german else " (not renewable)"
                 lines.append(line)
             events.append(
                 CalendarEvent(
