@@ -36,6 +36,10 @@ class StructureTest(unittest.TestCase):
             self.assertIn("renew_loan", translation["services"])
             self.assertIn("update_interval", translation["options"]["step"]["init"]["data"])
             self.assertIn("due_soon_days", translation["options"]["step"]["init"]["data"])
+            self.assertIn(
+                "group_calendar_by_due_date",
+                translation["options"]["step"]["init"]["data"],
+            )
         self.assertIn("Apache License", (ROOT / "LICENSE").read_text())
         self.assertIn("Copyright 2026 BAERnado", (ROOT / "NOTICE").read_text())
 

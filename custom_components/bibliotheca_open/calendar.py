@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_GROUP_CALENDAR, DEFAULT_GROUP_CALENDAR
 from .coordinator import BibliothecaCoordinator
 from .entity import BibliothecaEntity
 
@@ -34,6 +35,10 @@ class BibliothecaCalendar(BibliothecaEntity, CalendarEntity):
         self._attr_unique_id = f"{coordinator.entry.entry_id}_due_dates"
 
     def _events(self) -> list[CalendarEvent]:
+        if self.coordinator.entry.options.get(
+            CONF_GROUP_CALENDAR, DEFAULT_GROUP_CALENDAR
+        ):
+            return self._grouped_events()
         events = []
         for loan in self.coordinator.data.loans:
             renewal = loan.renewal
@@ -51,6 +56,47 @@ class BibliothecaCalendar(BibliothecaEntity, CalendarEntity):
                 )
             )
         return sorted(events, key=lambda event: event.start)
+
+    def _grouped_events(self) -> list[CalendarEvent]:
+        """Return one event per due date, listing every loan due that day."""
+
+        german = (self.hass.config.language or "").startswith("de")
+        by_date: dict[date, list] = {}
+        for loan in self.coordinator.data.loans:
+            by_date.setdefault(loan.due_date, []).append(loan)
+
+        events = []
+        for due_date, loans in sorted(by_date.items()):
+            loans.sort(key=lambda loan: loan.title.casefold())
+            blocked = [
+                loan
+                for loan in loans
+                if loan.renewal is not None and not loan.renewal.renewable
+            ]
+            renewable = sum(
+                1 for loan in loans if loan.renewal is not None and loan.renewal.renewable
+            )
+            if german:
+                summary = f"{len(loans)} {'Medium' if len(loans) == 1 else 'Medien'} fällig"
+                header = f"Verlängerbar: {renewable}, nicht verlängerbar: {len(blocked)}"
+            else:
+                summary = f"{len(loans)} {'loan' if len(loans) == 1 else 'loans'} due"
+                header = f"Renewable: {renewable}, not renewable: {len(blocked)}"
+            lines = [header, ""]
+            for loan in loans:
+                line = f"- {loan.title}"
+                if loan in blocked and loan.renewal.reason:
+                    line += f" ({loan.renewal.reason})"
+                lines.append(line)
+            events.append(
+                CalendarEvent(
+                    summary=summary,
+                    start=due_date,
+                    end=due_date + timedelta(days=1),
+                    description="\n".join(lines),
+                )
+            )
+        return events
 
     @property
     def event(self) -> CalendarEvent | None:

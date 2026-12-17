@@ -16,10 +16,12 @@ from .const import (
     CONF_ACCOUNT_NAME,
     CONF_BASE_URL,
     CONF_DUE_SOON_DAYS,
+    CONF_GROUP_CALENDAR,
     CONF_PASSWORD,
     CONF_UPDATE_INTERVAL,
     CONF_USERNAME,
     DEFAULT_DUE_SOON_DAYS,
+    DEFAULT_GROUP_CALENDAR,
     DEFAULT_UPDATE_INTERVAL_MINUTES,
     DOMAIN,
     MAX_DUE_SOON_DAYS,
@@ -168,6 +170,12 @@ class BibliothecaOptionsFlow(OptionsFlowWithReload):
                     int,
                     vol.Range(min=MIN_DUE_SOON_DAYS, max=MAX_DUE_SOON_DAYS),
                 ),
+                vol.Required(
+                    CONF_GROUP_CALENDAR,
+                    default=self.config_entry.options.get(
+                        CONF_GROUP_CALENDAR, DEFAULT_GROUP_CALENDAR
+                    ),
+                ): bool,
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

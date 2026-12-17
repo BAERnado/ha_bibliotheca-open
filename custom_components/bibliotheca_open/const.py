@@ -15,6 +15,8 @@ CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
 CONF_UPDATE_INTERVAL = "update_interval"
 CONF_DUE_SOON_DAYS = "due_soon_days"
+CONF_GROUP_CALENDAR = "group_calendar_by_due_date"
+DEFAULT_GROUP_CALENDAR = False
 
 SERVICE_RENEW_LOAN = "renew_loan"
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"

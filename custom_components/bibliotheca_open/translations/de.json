@@ -34,11 +34,13 @@
         "title": "Abrufeinstellungen des Kontos",
         "data": {
           "update_interval": "Aktualisierungsintervall in Minuten",
-          "due_soon_days": "Vorlauf für bald fällige Medien in Tagen"
+          "due_soon_days": "Vorlauf für bald fällige Medien in Tagen",
+          "group_calendar_by_due_date": "Kalender nach Rückgabedatum bündeln"
         },
         "data_description": {
           "update_interval": "Für Konten derselben Bibliothek unterschiedliche Intervalle verwenden, um Abrufe zu verteilen. Erlaubt sind 15 bis 1440 Minuten.",
-          "due_soon_days": "Das Ereignis due_soon wird so viele Tage vor dem Rückgabedatum ausgelöst. Erlaubt sind 0 bis 14 Tage."
+          "due_soon_days": "Das Ereignis due_soon wird so viele Tage vor dem Rückgabedatum ausgelöst. Erlaubt sind 0 bis 14 Tage.",
+          "group_calendar_by_due_date": "Pro Rückgabedatum einen Kalendertermin mit allen an diesem Tag fälligen Medien anzeigen statt einen Termin pro Medium."
         }
       }
     }
